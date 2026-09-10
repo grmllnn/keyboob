@@ -698,6 +698,11 @@ static gboolean keyboop_process_key_event(IBusEngine *engine, guint keyval,
     return TRUE;
   }
 
+  // Keep the tracked word while the user starts a shortcut. The following
+  // modified key will either trigger our hotkey or clear the context below.
+  if (is_modifier_key(keyval))
+    return FALSE;
+
   if (modifiers & (IBUS_SUPER_MASK | IBUS_MOD4_MASK | IBUS_HYPER_MASK))
     return FALSE;
 
