@@ -95,6 +95,11 @@ static int cmd_doctor() {
             << "\n";
   std::cout << "im: " << im << " gtk=" << env_or("GTK_IM_MODULE")
             << " qt=" << env_or("QT_IM_MODULE") << "\n";
+  if (!wayland.empty() && desktop.find("GNOME") != std::string::npos &&
+      env_or("GTK_IM_MODULE") == "ibus")
+    std::cout << "warning: GTK_IM_MODULE=ibus bypasses GNOME Shell: GTK apps "
+                 "and Firefox mangle converted text. Unset it and log in "
+                 "again\n";
   std::cout << "backend: " << backend << "\n";
 
   auto sources = keyboop::read_gnome_input_sources();

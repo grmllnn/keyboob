@@ -114,8 +114,10 @@ endif()
 # --- Fcitx5 addon (optional, OFF by default) ---
 if(KEYBOOP_BUILD_FCITX)
   find_package(Fcitx5Core REQUIRED)
+  find_package(Fcitx5ModuleClipboard REQUIRED)
   add_library(keyboop MODULE src/fcitx5/keyboop_addon.cpp)
-  target_link_libraries(keyboop PRIVATE keyboop_core keyboop_platform Fcitx5::Core)
+  target_link_libraries(keyboop PRIVATE keyboop_core keyboop_platform Fcitx5::Core
+                        Fcitx5::Module::Clipboard)
   target_include_directories(keyboop PRIVATE src/fcitx5)
   set_target_properties(keyboop PROPERTIES PREFIX "" OUTPUT_NAME "keyboop")
   if(DEFINED FCITX_INSTALL_ADDONDIR)
@@ -130,6 +132,22 @@ if(KEYBOOP_BUILD_FCITX)
           DESTINATION "${CMAKE_INSTALL_DATAROOTDIR}/fcitx5/configdesc"
           RENAME keyboop.desc)
   message(STATUS "Fcitx5 addon: ENABLED")
+endif()
+
+# --- Dictation (optional: needs tinyasr built with --features c-api) ---
+set(KEYBOOP_TINYASR_DIR "" CACHE PATH "tinyasr checkout, enables keyboop-dictate")
+if(KEYBOOP_TINYASR_DIR)
+  find_package(Threads REQUIRED)
+  pkg_check_modules(GIO REQUIRED IMPORTED_TARGET gio-2.0)
+  add_executable(keyboop-dictate src/dictate/keyboop_dictate.cpp)
+  target_include_directories(keyboop-dictate PRIVATE
+    ${KEYBOOP_TINYASR_DIR}/include)
+  target_link_libraries(keyboop-dictate PRIVATE
+    ${KEYBOOP_TINYASR_DIR}/target/release/libtinyasr.a
+    nlohmann_json::nlohmann_json PkgConfig::GIO Threads::Threads
+    ${CMAKE_DL_LIBS} m)
+  install(TARGETS keyboop-dictate RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+  message(STATUS "Dictation: ENABLED")
 endif()
 
 install(TARGETS keyboopctl RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

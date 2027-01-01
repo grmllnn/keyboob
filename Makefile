@@ -26,6 +26,12 @@ deps:
 
 configure: $(BUILD)/CMakeCache.txt
 
+# Backends named on the command line must reach an already configured tree.
+# Without them (`sudo make install`) the configured choice stays.
+ifneq ($(filter command environment,$(origin FCITX) $(origin IBUS)),)
+.PHONY: $(BUILD)/CMakeCache.txt
+endif
+
 $(BUILD)/CMakeCache.txt: CMakeLists.txt
 	@command -v cmake >/dev/null 2>&1 || $(MAKE) deps
 	@if [ -f "$(BUILD)/CMakeCache.txt" ]; then \
@@ -81,15 +87,18 @@ setup: test
 	else \
 		echo "Need sudo or pkexec to install into $(PREFIX)."; exit 1; \
 	fi
+	@# No GTK_IM_MODULE: on GNOME Wayland it makes GTK apps and Firefox bypass
+	@# the Shell, and conversions break. Also undo it after older setups.
 	@install -Dm644 config/keyboop-im.conf \
 		"$$HOME/.config/environment.d/90-keyboop.conf"
 	@if command -v systemctl >/dev/null 2>&1; then \
+		systemctl --user unset-environment GTK_IM_MODULE; \
 		systemctl --user set-environment \
-			GTK_IM_MODULE=ibus QT_IM_MODULE=ibus XMODIFIERS=@im=ibus \
+			QT_IM_MODULE=ibus XMODIFIERS=@im=ibus \
 			ELECTRON_OZONE_PLATFORM_HINT=x11; \
 	fi
 	@if command -v flatpak >/dev/null 2>&1; then \
-		flatpak override --user --env=GTK_IM_MODULE=ibus \
+		flatpak override --user --unset-env=GTK_IM_MODULE \
 			--env=QT_IM_MODULE=ibus --env=XMODIFIERS=@im=ibus; \
 	fi
 	@"$(PREFIX)/bin/keyboopctl" auto on

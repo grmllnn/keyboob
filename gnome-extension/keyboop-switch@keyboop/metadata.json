@@ -2,7 +2,7 @@
   "name": "Keyboop Switch",
   "description": "D-Bus API to activate GNOME input sources after Keyboop convert",
   "uuid": "keyboop-switch@keyboop",
-  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51", "52"],
   "url": "https://github.com/grmllnn/keyboob",
   "version": 1
 }

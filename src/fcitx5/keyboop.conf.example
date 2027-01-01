@@ -1,11 +1,10 @@
 # Example → copy to ~/.config/fcitx5/conf/keyboop.conf
-[Keyboop]
 Enabled=True
 AutoEnabled=True
 OnSpace=True
 OnEnter=True
 OnTab=True
-LiveFix=True
+LiveFix=False
 SwitchLayout=True
 ManualHotkey=Control+Alt+k
 HotkeyMode=combo

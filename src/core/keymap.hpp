@@ -17,6 +17,9 @@ public:
 
   static std::string convert(std::string_view text, bool to_cyrillic);
 
+  /// A whole phrase to the other layout; empty if that changes nothing.
+  static std::string flip(std::string_view phrase);
+
   static std::string smart_convert(
       std::string_view word, bool to_cyrillic,
       const std::function<bool(const std::string &)> &is_valid_target = {});

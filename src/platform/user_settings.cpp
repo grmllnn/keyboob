@@ -101,6 +101,7 @@ UserSettings load_user_settings() {
   std::ifstream in(path);
   if (!in)
     return out;
+  out.from_file = true;
   std::string line;
   while (std::getline(in, line)) {
     if (line.rfind("auto=", 0) == 0) {
@@ -114,6 +115,19 @@ UserSettings load_user_settings() {
     }
   }
   return out;
+}
+
+const UserSettings &cached_user_settings() {
+  static UserSettings cache = load_user_settings();
+  static struct timespec seen {};
+  struct stat st {};
+  if (stat(user_config_path().c_str(), &st) != 0)
+    st.st_mtim = {};
+  if (st.st_mtim.tv_sec != seen.tv_sec || st.st_mtim.tv_nsec != seen.tv_nsec) {
+    seen = st.st_mtim;
+    cache = load_user_settings();
+  }
+  return cache;
 }
 
 bool save_user_settings(const UserSettings &s, std::string *err) {
