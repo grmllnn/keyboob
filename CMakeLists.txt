@@ -114,8 +114,10 @@ endif()
 # --- Fcitx5 addon (optional, OFF by default) ---
 if(KEYBOOP_BUILD_FCITX)
   find_package(Fcitx5Core REQUIRED)
+  find_package(Fcitx5ModuleClipboard REQUIRED)
   add_library(keyboop MODULE src/fcitx5/keyboop_addon.cpp)
-  target_link_libraries(keyboop PRIVATE keyboop_core keyboop_platform Fcitx5::Core)
+  target_link_libraries(keyboop PRIVATE keyboop_core keyboop_platform Fcitx5::Core
+                        Fcitx5::Module::Clipboard)
   target_include_directories(keyboop PRIVATE src/fcitx5)
   set_target_properties(keyboop PROPERTIES PREFIX "" OUTPUT_NAME "keyboop")
   if(DEFINED FCITX_INSTALL_ADDONDIR)

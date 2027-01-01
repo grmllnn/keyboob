@@ -20,7 +20,7 @@ OnTab=Default: True
 OnTab=Description: Trigger on Tab
 
 LiveFix=Type: Boolean
-LiveFix=Default: True
+LiveFix=Default: False
 LiveFix=Description: Live fix mid-word
 
 SwitchLayout=Type: Boolean

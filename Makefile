@@ -26,6 +26,12 @@ deps:
 
 configure: $(BUILD)/CMakeCache.txt
 
+# Backends named on the command line must reach an already configured tree.
+# Without them (`sudo make install`) the configured choice stays.
+ifneq ($(filter command environment,$(origin FCITX) $(origin IBUS)),)
+.PHONY: $(BUILD)/CMakeCache.txt
+endif
+
 $(BUILD)/CMakeCache.txt: CMakeLists.txt
 	@command -v cmake >/dev/null 2>&1 || $(MAKE) deps
 	@if [ -f "$(BUILD)/CMakeCache.txt" ]; then \
