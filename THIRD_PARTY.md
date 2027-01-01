@@ -26,3 +26,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND...
 
 > Optional later: generate a trigram model from an open corpus (wordfreq /
 > FrequencyWords) and drop this dependency.
+
+## Speech recognition (optional, `keyboop-dictate` only)
+
+Not shipped in this repository; linked or downloaded by whoever enables
+dictation (`KEYBOOP_TINYASR_DIR`):
+
+- **tinyasr**, code and `en-ru-uk` model (<https://github.com/dkaraush/tinyasr>),
+  Apache License 2.0. Statically linked into `keyboop-dictate`.
+- **Silero VAD** (<https://github.com/snakers4/silero-vad>), MIT licensed.
