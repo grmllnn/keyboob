@@ -1,5 +1,5 @@
 # Keyboop — thin Make front-end over CMake.
-# Usage: make | make test | sudo make install | make FCITX=ON | make IBUS=OFF
+# Usage: make | make setup | sudo make install | make FCITX=ON | make IBUS=OFF
 # A requested IBus/Fcitx backend fails configure if headers are missing.
 
 BUILD ?= build
@@ -9,7 +9,7 @@ FCITX ?= OFF
 CMAKE_BUILD_TYPE ?= Release
 GENERATOR ?= $(shell command -v ninja >/dev/null 2>&1 && echo Ninja || echo "Unix Makefiles")
 
-.PHONY: all configure build test install clean distclean deps
+.PHONY: all configure build test install setup clean distclean deps
 
 all: test
 
@@ -67,6 +67,48 @@ install: build
 	}
 	@echo "installed. Next:"
 	@echo "  ibus write-cache && keyboopctl gnome-enable && ibus restart"
+
+# Complete GNOME setup must run as the desktop user: only the system copy is
+# elevated, while GSettings, environment.d and Flatpak remain user-owned.
+setup: test
+	@if [ "$$(id -u)" -eq 0 ]; then \
+		echo "Run 'make setup' as your desktop user, not root."; exit 1; \
+	fi
+	@cached=$$(grep -E '^CMAKE_INSTALL_PREFIX:PATH=' "$(BUILD)/CMakeCache.txt" | cut -d= -f2-); \
+	if [ "$$cached" != "$(PREFIX)" ]; then \
+		echo "reconfigure install prefix: $$cached → $(PREFIX)"; \
+		cmake -B "$(BUILD)" -DCMAKE_INSTALL_PREFIX="$(PREFIX)"; \
+		cmake --build "$(BUILD)"; \
+	fi
+	@if [ -t 0 ]; then \
+		sudo cmake --install "$(BUILD)"; \
+	elif command -v pkexec >/dev/null 2>&1; then \
+		pkexec cmake --install "$(abspath $(BUILD))"; \
+	else \
+		echo "Need sudo or pkexec to install into $(PREFIX)."; exit 1; \
+	fi
+	@install -Dm644 config/keyboop-im.conf \
+		"$$HOME/.config/environment.d/90-keyboop.conf"
+	@if command -v systemctl >/dev/null 2>&1; then \
+		systemctl --user set-environment \
+			GTK_IM_MODULE=ibus QT_IM_MODULE=ibus XMODIFIERS=@im=ibus \
+			ELECTRON_OZONE_PLATFORM_HINT=x11; \
+	fi
+	@if command -v flatpak >/dev/null 2>&1; then \
+		flatpak override --user --env=GTK_IM_MODULE=ibus \
+			--env=QT_IM_MODULE=ibus --env=XMODIFIERS=@im=ibus; \
+	fi
+	@"$(PREFIX)/bin/keyboopctl" auto on
+	@ibus write-cache
+	@"$(PREFIX)/bin/keyboopctl" gnome-enable
+	@if systemctl --user cat org.freedesktop.IBus.session.GNOME.service \
+		>/dev/null 2>&1; then \
+		systemctl --user restart org.freedesktop.IBus.session.GNOME.service; \
+	else \
+		ibus restart; \
+	fi
+	@"$(PREFIX)/bin/keyboopctl" doctor
+	@echo "Setup complete. Log out and back in once to apply it to every app."
 
 clean:
 	@cmake --build "$(BUILD)" --target clean 2>/dev/null || true
