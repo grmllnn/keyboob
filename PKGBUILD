@@ -10,8 +10,8 @@ depends=('ibus' 'libxkbcommon' 'gcc-libs' 'glibc' 'glib2')
 makedepends=('cmake' 'ninja' 'nlohmann-json' 'pkgconf' 'ibus')
 optdepends=(
   'fcitx5: optional addon (build with KEYBOOP_BUILD_FCITX=ON), not for GNOME'
-  'wl-clipboard: PRIMARY selection fallback on Wayland (wl-paste)'
-  'xclip: PRIMARY selection fallback on X11'
+  'wl-clipboard: PRIMARY selection fallback on Wayland, except GNOME (wl-paste)'
+  'xclip: PRIMARY selection fallback on X11 and GNOME'
 )
 source=()
 

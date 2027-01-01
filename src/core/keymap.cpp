@@ -84,6 +84,14 @@ std::string Keymap::convert(std::string_view text, bool to_cyrillic) {
   return ActiveKeymap::shared().convert(text, to_cyrillic);
 }
 
+std::string Keymap::flip(std::string_view phrase) {
+  const bool to_cyrillic = !has_cyrillic(phrase);
+  if (to_cyrillic && !has_latin_letter(phrase))
+    return {};
+  std::string converted = convert(phrase, to_cyrillic);
+  return converted == phrase ? std::string() : converted;
+}
+
 std::string Keymap::core(std::string_view word) {
   std::string s(word);
   while (!s.empty() && is_trailing_punct(utf8_back(s)))

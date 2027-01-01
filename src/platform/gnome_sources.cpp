@@ -237,10 +237,17 @@ GnomeSwitchStatus gnome_switch_extension_status() {
     return st;
   }
   st.ok = false;
-  st.detail = raw.empty()
-                  ? "extension not responding (enable keyboop-switch@keyboop "
-                    "and log in again)"
-                  : raw;
+  // "OUT OF DATE" here = metadata.json lacks this GNOME version.
+  auto state = run_cmd_capture("LC_ALL=C gnome-extensions info "
+                               "keyboop-switch@keyboop 2>/dev/null | "
+                               "sed -n 's/^ *State: *//p'");
+  while (!state.empty() && state.back() == '\n')
+    state.pop_back();
+  st.detail = !raw.empty() ? raw
+                           : "not responding, state: " +
+                                 (state.empty() ? "not installed" : state) +
+                                 " (run keyboopctl gnome-enable, then log out "
+                                 "and back in)";
   while (!st.detail.empty() &&
          (st.detail.back() == '\n' || st.detail.back() == ' '))
     st.detail.pop_back();

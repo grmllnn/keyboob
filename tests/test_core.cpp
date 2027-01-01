@@ -156,6 +156,18 @@ static void test_keymap() {
     CHECK(!primary_extends_truncated_selection(select_all, 0, select_all));
     CHECK(!primary_extends_truncated_selection("gbitv", 0, select_tail));
     CHECK(!primary_extends_truncated_selection("hello", 0, "hello world"));
+    CHECK(primary_at_caret("мама мыла раму", 5, "мыла"));
+    CHECK(primary_at_caret("мама мыла раму", 9, "мыла"));
+    CHECK(!primary_at_caret("мама мыла раму", 7, "мыла"));
+    CHECK(!primary_at_caret("мама мыла раму", 5, ""));
+    CHECK(primary_at_caret("вторая", 0, "вторая\nтретья"));
+    CHECK(primary_at_caret("вторая", 3, "первая\nвто"));
+    CHECK(primary_at_caret("", 0, "первая\n"));
+    CHECK(!primary_at_caret("вторая", 0, "вторая и ещё")); // cut mid-line
+    CHECK(!primary_at_caret("вторая", 3, "первая, вто"));
+    CHECK(Keymap::flip("ghbdtn rfr ltkf") == "привет как дела");
+    CHECK(Keymap::flip("руддщ") == "hello");
+    CHECK(Keymap::flip("123 -").empty());
   }
   CHECK(to_lower_utf8("І") == "і");
   CHECK(to_lower_utf8("Ї") == "ї");
@@ -270,10 +282,13 @@ static void test_engine_live_pending() {
   // Build an impossible Latin word that live_decide flips (need ≥4 letters)
   eng.on_text("ghbd");
   eng.on_text("tn");
+  eng.settings().live_fix = true;
   auto act = eng.maybe_live_fix();
+  CHECK(act.has_value());
   if (act) {
-    CHECK(act->expected == eng.buffer().current_word() ||
-          act->replacement == eng.buffer().current_word());
+    CHECK(act->expected == "ghbdtn"); // what is on screen, not the new word
+    CHECK(act->replacement == "привет");
+    CHECK(eng.buffer().current_word() == "привет");
     CHECK(act->switch_to_cyrillic);
   }
 }
@@ -320,7 +335,9 @@ static void test_load_user_settings_auto_file() {
   UserSettings hk;
   hk.auto_enabled = false;
   hk.hotkey = "Control+Shift+q";
+  CHECK(cached_user_settings().auto_enabled == off.auto_enabled);
   CHECK(save_user_settings(hk, &err));
+  CHECK(cached_user_settings().hotkey == load_user_settings().hotkey);
   loaded = load_user_settings();
   CHECK(!loaded.auto_enabled);
   CHECK(loaded.hotkey == "Control+Shift+q");
@@ -579,6 +596,15 @@ static void test_buffer_without_preedit_needs_surrounding() {
              .ok);
 }
 
+static void test_erase_finished() {
+  CHECK(!erase_finished("ghbdtn", "ghbdtn"));     // nothing applied yet
+  CHECK(!erase_finished("foo ghbdt", "ghbdtn"));  // half way / lagging app
+  CHECK(!erase_finished("foo g", "ghbdtn"));
+  CHECK(!erase_finished("п", "привет"));
+  CHECK(erase_finished("foo ", "ghbdtn"));
+  CHECK(erase_finished("", "ghbdtn"));
+}
+
 static void test_pick_pair() {
   std::vector<XkbLayoutId> layouts = {XkbLayoutId::parse("us"),
                                       XkbLayoutId::parse("ru")};
@@ -608,6 +634,7 @@ int main() {
   test_xkb_pair_us_ru();
   test_gnome_sources_parse();
   test_pick_pair();
+  test_erase_finished();
   test_fcitx_im_names();
   test_edit_action_contract();
   test_preedit_boundary_and_focus_flush();

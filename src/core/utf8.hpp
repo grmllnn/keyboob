@@ -509,8 +509,6 @@ inline std::string utf8_slice_cp(std::string_view s, size_t from_cp,
 }
 
 /// PRIMARY / expected span is usable only if it equals surrounding at/near caret.
-/// IBus: replace a tracked word only when this span matches, or when the
-/// adapter falls back to suffix Backspace (no surrounding / laggy Qt).
 /// no match → no-op (never apply ReplaceAction as commit-only).
 struct SurroundingSpan {
   size_t start_cp = 0;
@@ -558,6 +556,37 @@ inline SurroundingSpan match_primary_snapshot(std::string_view surrounding,
                                               size_t cursor_cp,
                                               std::string_view primary) {
   return match_span_touching_caret(surrounding, cursor_cp, primary);
+}
+
+/// Can PRIMARY be a selection that starts or ends at the caret? Some apps report
+/// only the caret's paragraph, so it may run on past a line break.
+inline bool primary_at_caret(std::string_view text, size_t cursor_cp,
+                             std::string_view primary) {
+  const std::string before = utf8_slice_cp(text, 0, cursor_cp);
+  const std::string_view after = text.substr(before.size());
+  if (primary.empty())
+    return false;
+  if (after.starts_with(primary) || before.ends_with(primary))
+    return true;
+  return (primary.size() > after.size() && primary.starts_with(after) &&
+          primary[after.size()] == '\n') ||
+         (primary.size() > before.size() && primary.ends_with(before) &&
+          primary[primary.size() - before.size() - 1] == '\n');
+}
+
+/// Has the app applied the Backspaces that remove `erased`? While it has not,
+/// the text before the caret still ends with some leading part of it.
+inline bool erase_finished(std::string_view before_caret,
+                           std::string_view erased) {
+  Utf8Iter it(erased);
+  const auto *base = reinterpret_cast<const unsigned char *>(erased.data());
+  while (it.ok()) {
+    it.next();
+    if (before_caret.ends_with(
+            erased.substr(0, static_cast<size_t>(it.p - base))))
+      return false;
+  }
+  return true;
 }
 
 /// Select-all: IBus surrounding is a prefix of PRIMARY and too short to place

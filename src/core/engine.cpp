@@ -143,7 +143,7 @@ std::optional<ReplaceAction> Engine::maybe_live_fix() {
     return std::nullopt;
   if (anti_.is_frozen())
     return std::nullopt;
-  const auto &w = buffer_.current_word();
+  const std::string w = buffer_.current_word(); // apply_decision edits it
   if (w.empty())
     return std::nullopt;
   if (undo_.should_suppress(w) || undo_.is_session_protected(w))
